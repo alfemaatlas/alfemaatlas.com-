@@ -1,0 +1,57 @@
+// Shared Smart TMS data (pricing settings and saved jobs) stored in Supabase.
+// Requests run as the signed-in staff member, so Supabase row-level security applies.
+const {supa,verify,sameOrigin}=require('./_auth');
+const MAX_JOB_BYTES=50000, MAX_SETTINGS_BYTES=50000, MAX_IMPORT=500;
+
+async function rest(user,path,options={}){
+  const {url,key}=supa();
+  const r=await fetch(`${url}/rest/v1/${path}`,{...options,headers:{apikey:key,Authorization:`Bearer ${user._token}`,'Content-Type':'application/json',Prefer:'return=representation',...(options.headers||{})}});
+  const text=await r.text();let body=null;try{body=text?JSON.parse(text):null}catch{body=text}
+  if(!r.ok){const err=Error((body&&(body.message||body.hint))||`Database error ${r.status}`);err.status=r.status;throw err}
+  return body;
+}
+const jobOut=row=>({...(row.data||{}),id:row.id,created:row.data?.created||row.created_at,savedBy:row.created_by_email||''});
+const size=o=>Buffer.byteLength(JSON.stringify(o));
+const validSettings=s=>s&&typeof s==='object'&&!Array.isArray(s)&&s.rates&&typeof s.rates==='object';
+
+module.exports=async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  try{
+    if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});
+    const user=await verify(req,res);
+    if(!user)return res.status(401).json({error:'Please sign in'});
+    if(req.method==='GET'){
+      const [settings,jobs]=await Promise.all([
+        rest(user,'tms_settings?id=eq.1&select=data,updated_at,updated_by'),
+        rest(user,'tms_jobs?select=id,created_at,created_by_email,data&order=created_at.desc&limit=1000')
+      ]);
+      const s=settings&&settings[0];
+      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut)});
+    }
+    if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
+    const {action}=req.body||{};
+    if(action==='saveSettings'){
+      const {settings}=req.body;
+      if(!validSettings(settings)||size(settings)>MAX_SETTINGS_BYTES)return res.status(400).json({error:'Invalid settings'});
+      const rows=await rest(user,'tms_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,data:settings,updated_at:new Date().toISOString(),updated_by:user.email||''})});
+      return res.status(200).json({ok:true,settings:rows[0].data});
+    }
+    if(action==='addJob'||action==='importJobs'){
+      const list=action==='addJob'?[req.body.job]:req.body.jobs;
+      if(!Array.isArray(list)||!list.length||list.length>MAX_IMPORT||list.some(j=>!j||typeof j!=='object'||Array.isArray(j)||size(j)>MAX_JOB_BYTES))return res.status(400).json({error:'Invalid job data'});
+      const rows=await rest(user,'tms_jobs?select=id,created_at,created_by_email,data',{method:'POST',body:JSON.stringify(list.map(j=>{const {id,savedBy,...data}=j;return {data,...(data.created&&!isNaN(Date.parse(data.created))?{created_at:new Date(data.created).toISOString()}:{})}}))});
+      return res.status(200).json({ok:true,jobs:rows.map(jobOut)});
+    }
+    if(action==='deleteJob'){
+      const id=Number(req.body.id);
+      if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid job'});
+      await rest(user,`tms_jobs?id=eq.${id}`,{method:'DELETE'});
+      return res.status(200).json({ok:true});
+    }
+    return res.status(400).json({error:'Unknown action'});
+  }catch(e){
+    console.error('Data error',e.status||'',e.message);
+    if(e.message==='Authentication not configured')return res.status(503).json({error:'Service unavailable'});
+    return res.status(502).json({error:'Could not reach the shared database. Your work is kept in this browser.'});
+  }
+};

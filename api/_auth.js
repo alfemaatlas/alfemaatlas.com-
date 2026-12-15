@@ -20,7 +20,7 @@ async function userFor(token){const {url,key}=supa();const r=await fetch(`${url}
 async function verify(req,res){
   const c=cookies(req);
   const token=decodeURIComponent(c.tms_session||'');
-  if(token){const u=await userFor(token);if(u)return u}
+  if(token){const u=await userFor(token);if(u){u._token=token;return u}}
   const refresh=decodeURIComponent(c.tms_refresh||'');
   if(!refresh||!res)return null;
   const {url,key}=supa();
@@ -28,7 +28,7 @@ async function verify(req,res){
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.access_token){clearSession(res,req);return null}
   setSession(res,req,data.access_token,data.refresh_token,data.expires_in);
-  return data.user?.id?data.user:await userFor(data.access_token);
+  const u=data.user?.id?data.user:await userFor(data.access_token);if(u)u._token=data.access_token;return u;
 }
 function sameOrigin(req){const origin=req.headers.origin;if(!origin)return true;try{const url=new URL(origin);return url.host===req.headers.host&&['https:','http:'].includes(url.protocol)}catch{return false}}
 function rateLimit(){/* TODO: enforce durable per-IP rate limits before public production use */}
