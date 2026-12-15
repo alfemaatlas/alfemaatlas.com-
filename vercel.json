@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "outputDirectory": "public",
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/tms", "destination": "/api/app" }
+  ],
+  "functions": {
+    "api/app.js": { "includeFiles": "private/**" }
+  }
+}
