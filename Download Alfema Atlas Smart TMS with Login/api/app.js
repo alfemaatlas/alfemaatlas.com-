@@ -1,0 +1,2 @@
+const fs=require('fs');const path=require('path');const {verify}=require('./_auth');
+module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{const user=await verify(req);if(!user){res.statusCode=302;res.setHeader('Location','/');return res.end()}res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');return res.status(200).send(fs.readFileSync(path.join(process.cwd(),'private','app.html'),'utf8'))}catch(e){return res.status(503).send('Authentication service unavailable')}};
