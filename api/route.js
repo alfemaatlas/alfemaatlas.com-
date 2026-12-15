@@ -1,7 +1,18 @@
 // Vercel serverless routing proxy. Secrets remain server-side.
 const {verify,sameOrigin}=require('./_auth');
 const fetchJson=async(url,options={})=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(url,{...options,signal:controller.signal});if(!r.ok)throw Error('Provider HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
-const coords=async(text)=>{const key=process.env.GEOAPIFY_API_KEY;if(!key)throw Error('Geoapify geocoding not configured');const q=new URLSearchParams({text:text+', United Kingdom',filter:'countrycode:gb',limit:'1',apiKey:key});const data=await fetchJson('https://api.geoapify.com/v1/geocode/search?'+q);const p=data.features?.[0]?.properties;if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))throw Error('Could not locate '+text);return {lat:p.lat,lon:p.lon,label:p.formatted}};
+// Locate a UK place. Postcodes (full or district, e.g. "DERBY, DE23") are looked up on postcodes.io,
+// which is exact for UK postcodes; plain town names fall back to postcodes.io places, then Geoapify.
+const PIO='https://api.postcodes.io';
+const tryJson=async url=>{try{return await fetchJson(url)}catch{return null}};
+const geoapifyCoords=async(text)=>{const key=process.env.GEOAPIFY_API_KEY;if(!key)throw Error('Geoapify geocoding not configured');const q=new URLSearchParams({text:text+', United Kingdom',filter:'countrycode:gb',limit:'1',apiKey:key});const data=await fetchJson('https://api.geoapify.com/v1/geocode/search?'+q);const p=data.features?.[0]?.properties;if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))throw Error('Could not locate '+text);return {lat:p.lat,lon:p.lon,label:p.formatted}};
+const coords=async(text)=>{const t=String(text).toUpperCase();
+  const full=t.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/);
+  if(full){const d=await tryJson(`${PIO}/postcodes/${encodeURIComponent(full[1]+full[2])}`);const r=d?.result;if(r&&Number.isFinite(r.latitude))return {lat:r.latitude,lon:r.longitude,label:`${r.postcode} (${r.admin_district||r.region||'UK'})`}}
+  for(const m of t.matchAll(/\b([A-Z]{1,2}\d[A-Z\d]?)\b/g)){const d=await tryJson(`${PIO}/outcodes/${m[1]}`);const r=d?.result;if(r&&Number.isFinite(r.latitude))return {lat:r.latitude,lon:r.longitude,label:`${r.outcode} (${(r.admin_district||[])[0]||'UK'})`}}
+  const name=String(text).replace(/,.*$/,'').trim();
+  if(/^[A-Za-z][A-Za-z' .-]{1,40}$/.test(name)){const d=await tryJson(`${PIO}/places?q=${encodeURIComponent(name)}&limit=10`);const list=(d?.result||[]).filter(p=>p.name_1&&p.name_1.toLowerCase()===name.toLowerCase());const rank={City:0,Town:1,'Suburban Area':2,Village:3};list.sort((a,b)=>(rank[a.local_type]??9)-(rank[b.local_type]??9));const p=list[0];if(p&&(p.local_type in rank))return {lat:p.latitude,lon:p.longitude,label:`${p.name_1} (${p.local_type})`}}
+  return geoapifyCoords(text)};
 // TomTom route with ferry detection. If the fastest route uses a ferry, ask again avoiding ferries:
 // success = a road/bridge/tunnel alternative exists ('avoided'); failure = the ferry is unavoidable.
 const tomtomOnce=async(a,b,avoidFerries)=>{const key=process.env.TOMTOM_API_KEY;if(!key)throw Error('TomTom not configured');const path=`${a.lat},${a.lon}:${b.lat},${b.lon}`;const query=new URLSearchParams({key,traffic:'true',travelMode:'car',routeType:'fastest',sectionType:'ferry'});if(avoidFerries)query.set('avoid','ferries');const data=await fetchJson(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?${query}`);const r=data.routes?.[0];const s=r?.summary;if(!s)throw Error('TomTom returned no route');return {miles:s.lengthInMeters/1609.344,minutes:s.travelTimeInSeconds/60,trafficDelayMinutes:(s.trafficDelayInSeconds||0)/60,provider:'TomTom',usesFerry:(r.sections||[]).some(x=>x.sectionType==='FERRY')}};
