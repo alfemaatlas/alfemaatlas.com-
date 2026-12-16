@@ -3,9 +3,34 @@
   "outputDirectory": "public",
   "cleanUrls": false,
   "rewrites": [
-    { "source": "/tms", "destination": "/api/app" }
+    {
+      "source": "/tms",
+      "destination": "/api/app"
+    }
   ],
   "functions": {
-    "api/app.js": { "includeFiles": "private/**" }
-  }
+    "api/app.js": {
+      "includeFiles": "private/**"
+    }
+  },
+  "headers": [
+    {
+      "source": "/tms",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
 }

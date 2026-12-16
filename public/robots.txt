@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /tms
+Disallow: /tms-login.html
+Disallow: /tms-set-password.html
+Disallow: /api/
+
+Sitemap: https://www.alfemaatlas.com/sitemap.xml
