@@ -50,7 +50,14 @@ function roadCharges(route,debug){
   route.legPoints.forEach((lp,li)=>{const leg=route.legs[li]||{};const dep=Date.parse(leg.departAt),arr=Date.parse(leg.arriveAt);const cum=[0];for(let i=1;i<lp.length;i++)cum.push(cum[i-1]+distM(lp[i-1],lp[i]));const tot=cum[cum.length-1]||1;lp.forEach((p,i)=>{pts.push(p);times.push(Number.isFinite(dep)&&Number.isFinite(arr)?new Date(dep+(arr-dep)*cum[i]/tot).toISOString():null)})});
   const charges=[],near={};
   for(const c of CROSSINGS){let best=Infinity,hit=-1;for(let i=0;i<pts.length;i++){for(const a of c.anchors){const d=distM(pts[i],a);if(d<best)best=d;if(d<=c.r&&hit<0)hit=i}}near[c.id]=Math.round(best);
-    if(hit>=0){if(c.eastboundOnly){const before=pts[Math.max(0,hit-25)],after=pts[Math.min(pts.length-1,hit+25)];if(!(after[1]>before[1]))continue}charges.push({id:c.id,name:c.name,at:times[hit]})}}
+    if(hit>=0&&c.eastboundOnly){
+      // charged only when crossing eastbound: compare positions ~1 km before and after each pass
+      const near=i=>c.anchors.some(a=>distM(pts[i],a)<=c.r);let east=false,i=hit;
+      while(i<pts.length){if(!near(i)){i++;continue}let j=i;while(j+1<pts.length&&near(j+1))j++;
+        let b=i;while(b>0&&distM(pts[b],pts[i])<1000)b--;let f=j;while(f<pts.length-1&&distM(pts[f],pts[j])<1000)f++;
+        if(pts[f][1]-pts[b][1]>0.003){east=true;hit=i;break}i=j+1}
+      if(!east)continue}
+    if(hit>=0)charges.push({id:c.id,name:c.name,at:times[hit]})}
   // M6 Toll: a TomTom toll-road section inside the M6 Toll area
   const tolls=(route.sections||[]).filter(x=>x.sectionType==='TOLL_ROAD');
   for(const t of tolls){const seg=pts.slice(t.startPointIndex,t.endPointIndex+1);if(seg.some(p=>p[0]>=M6TOLL_BOX.lat[0]&&p[0]<=M6TOLL_BOX.lat[1]&&p[1]>=M6TOLL_BOX.lon[0]&&p[1]<=M6TOLL_BOX.lon[1])){charges.push({id:'m6toll',name:'M6 Toll',at:times[t.startPointIndex]});break}}
