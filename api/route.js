@@ -42,6 +42,8 @@ const M6TOLL_BOX={lat:[52.50,52.74],lon:[-2.12,-1.62]};
 // Approximate London Congestion Charge zone boundary (inner ring road), [lat,lon].
 const CC_ZONE=[[51.5205,-0.1700],[51.5245,-0.1560],[51.5300,-0.1230],[51.5320,-0.1060],[51.5260,-0.0880],[51.5240,-0.0770],[51.5130,-0.0710],[51.5055,-0.0750],[51.4945,-0.0850],[51.4950,-0.1000],[51.4880,-0.1270],[51.4950,-0.1430],[51.5025,-0.1520],[51.5130,-0.1590]];
 const distM=(a,b)=>{const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+// distance (m) from point p to the segment a-b, using a local flat projection (fine for short segments)
+const segM=(p,a,b)=>{const k=Math.cos(p[0]*Math.PI/180),ax=(a[1]-p[1])*k,ay=a[0]-p[0],bx=(b[1]-p[1])*k,by=b[0]-p[0],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)*111320};
 const inPoly=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>p[0])!==(yj>p[0]))&&(p[1]<(xj-xi)*(p[0]-yi)/(yj-yi)+xi))inside=!inside}return inside};
 function roadCharges(route,debug){
   if(!route.legPoints||!route.legPoints.length)return {checked:false,charges:[]};
@@ -49,10 +51,10 @@ function roadCharges(route,debug){
   const pts=[],times=[];
   route.legPoints.forEach((lp,li)=>{const leg=route.legs[li]||{};const dep=Date.parse(leg.departAt),arr=Date.parse(leg.arriveAt);const cum=[0];for(let i=1;i<lp.length;i++)cum.push(cum[i-1]+distM(lp[i-1],lp[i]));const tot=cum[cum.length-1]||1;lp.forEach((p,i)=>{pts.push(p);times.push(Number.isFinite(dep)&&Number.isFinite(arr)?new Date(dep+(arr-dep)*cum[i]/tot).toISOString():null)})});
   const charges=[],near={};
-  for(const c of CROSSINGS){let best=Infinity,hit=-1;for(let i=0;i<pts.length;i++){for(const a of c.anchors){const d=distM(pts[i],a);if(d<best)best=d;if(d<=c.r&&hit<0)hit=i}}near[c.id]=Math.round(best);
+  for(const c of CROSSINGS){let best=Infinity,hit=-1;const sd=i=>Math.min(...c.anchors.map(a=>i+1<pts.length?segM(a,pts[i],pts[i+1]):distM(pts[i],a)));for(let i=0;i<pts.length;i++){const d=sd(i);if(d<best)best=d;if(d<=c.r&&hit<0)hit=i}near[c.id]=Math.round(best);
     if(hit>=0&&c.eastboundOnly){
       // charged only when crossing eastbound: compare positions ~1 km before and after each pass
-      const near=i=>c.anchors.some(a=>distM(pts[i],a)<=c.r);let east=false,i=hit;
+      const near=i=>sd(i)<=c.r;let east=false,i=hit;
       while(i<pts.length){if(!near(i)){i++;continue}let j=i;while(j+1<pts.length&&near(j+1))j++;
         let b=i;while(b>0&&distM(pts[b],pts[i])<1000)b--;let f=j;while(f<pts.length-1&&distM(pts[f],pts[j])<1000)f++;
         if(pts[f][1]-pts[b][1]>0.003){east=true;hit=i;break}i=j+1}
