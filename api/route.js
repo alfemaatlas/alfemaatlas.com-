@@ -9,7 +9,7 @@ const geoapifyCoords=async(text)=>{const key=process.env.GEOAPIFY_API_KEY;if(!ke
 const coords=async(text)=>{const t=String(text).toUpperCase();
   const full=t.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/);
   if(full){const d=await tryJson(`${PIO}/postcodes/${encodeURIComponent(full[1]+full[2])}`);const r=d?.result;if(r&&Number.isFinite(r.latitude))return {lat:r.latitude,lon:r.longitude,label:`${r.postcode} (${r.admin_district||r.region||'UK'})`}}
-  for(const m of t.matchAll(/\b([A-Z]{1,2}\d[A-Z\d]?)\b/g)){const d=await tryJson(`${PIO}/outcodes/${m[1]}`);const r=d?.result;if(r&&Number.isFinite(r.latitude))return {lat:r.latitude,lon:r.longitude,label:`${r.outcode} (${(r.admin_district||[])[0]||'UK'})`}}
+  for(const m of t.matchAll(/\b([A-Z]{1,2}\d[A-Z\d]?)\b/g)){const d=await tryJson(`${PIO}/outcodes/${m[1]}`);const r=d?.result;if(r&&Number.isFinite(r.latitude))return {lat:r.latitude,lon:r.longitude,label:`${r.outcode} (${[...new Set(r.admin_district||[])].slice(0,2).join('/')||'UK'})`}}
   const name=String(text).replace(/,.*$/,'').trim();
   if(/^[A-Za-z][A-Za-z' .-]{1,40}$/.test(name)){const d=await tryJson(`${PIO}/places?q=${encodeURIComponent(name)}&limit=10`);const list=(d?.result||[]).filter(p=>p.name_1&&p.name_1.toLowerCase()===name.toLowerCase());const rank={City:0,Town:1,'Suburban Area':2,Village:3};list.sort((a,b)=>(rank[a.local_type]??9)-(rank[b.local_type]??9));const p=list[0];if(p&&(p.local_type in rank))return {lat:p.latitude,lon:p.longitude,label:`${p.name_1} (${p.local_type})`}}
   return geoapifyCoords(text)};
