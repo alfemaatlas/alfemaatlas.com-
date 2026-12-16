@@ -19,15 +19,47 @@ const coords=async(text)=>{const t=String(text).toUpperCase();
 const tomtomTime=ms=>new Date(Math.max(ms,Date.now()+60000)).toISOString().slice(0,19)+'+00:00';
 // One request for the whole chain of points (collection, stops..., delivery). TomTom times every
 // leg from the previous arrival, so traffic is predicted for when each leg is actually driven.
-const tomtomOnce=async(pts,avoidFerries,departMs)=>{const key=process.env.TOMTOM_API_KEY;if(!key)throw Error('TomTom not configured');const path=pts.map(p=>`${p.lat},${p.lon}`).join(':');const query=new URLSearchParams({key,traffic:'true',travelMode:'car',routeType:'fastest',sectionType:'ferry'});if(avoidFerries)query.set('avoid','ferries');if(departMs)query.set('departAt',tomtomTime(departMs));const data=await fetchJson(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?${query}`);const r=data.routes?.[0];const s=r?.summary;if(!s)throw Error('TomTom returned no route');
+const tomtomOnce=async(pts,avoidFerries,departMs)=>{const key=process.env.TOMTOM_API_KEY;if(!key)throw Error('TomTom not configured');const path=pts.map(p=>`${p.lat},${p.lon}`).join(':');const query=new URLSearchParams({key,traffic:'true',travelMode:'car',routeType:'fastest'});for(const t of ['ferry','tollRoad','tunnel'])query.append('sectionType',t);if(avoidFerries)query.set('avoid','ferries');if(departMs)query.set('departAt',tomtomTime(departMs));const data=await fetchJson(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?${query}`);const r=data.routes?.[0];const s=r?.summary;if(!s)throw Error('TomTom returned no route');
   const legs=(r.legs||[]).map(l=>({miles:l.summary.lengthInMeters/1609.344,minutes:l.summary.travelTimeInSeconds/60,trafficDelayMinutes:(l.summary.trafficDelayInSeconds||0)/60,departAt:l.summary.departureTime||null,arriveAt:l.summary.arrivalTime||null}));
-  return {miles:s.lengthInMeters/1609.344,minutes:s.travelTimeInSeconds/60,trafficDelayMinutes:(s.trafficDelayInSeconds||0)/60,provider:'TomTom',departAt:s.departureTime||null,arriveAt:s.arrivalTime||null,legs,usesFerry:(r.sections||[]).some(x=>x.sectionType==='FERRY')}};
+  return {miles:s.lengthInMeters/1609.344,minutes:s.travelTimeInSeconds/60,trafficDelayMinutes:(s.trafficDelayInSeconds||0)/60,provider:'TomTom',departAt:s.departureTime||null,arriveAt:s.arrivalTime||null,legs,sections:r.sections||[],legPoints:(r.legs||[]).map(l=>(l.points||[]).map(p=>[p.latitude,p.longitude])),usesFerry:(r.sections||[]).some(x=>x.sectionType==='FERRY')}};
 // If the fastest route uses a ferry, ask again avoiding ferries:
 // success = a road/bridge/tunnel alternative exists ('avoided'); failure = the ferry is unavoidable.
 const tomtom=async(pts,departMs)=>{const first=await tomtomOnce(pts,false,departMs);if(!first.usesFerry){delete first.usesFerry;return {...first,ferry:'none'}}try{const alt=await tomtomOnce(pts,true,departMs);if(alt.usesFerry)throw Error('still ferry');delete alt.usesFerry;return {...alt,ferry:'avoided',ferryRouteMiles:first.miles}}catch{delete first.usesFerry;return {...first,ferry:'unavoidable'}}};
 const geoapify=async(pts,departMs)=>{const key=process.env.GEOAPIFY_API_KEY;if(!key)throw Error('Geoapify routing not configured');const query=new URLSearchParams({waypoints:pts.map(p=>`${p.lat},${p.lon}`).join('|'),mode:'drive',apiKey:key});const data=await fetchJson('https://api.geoapify.com/v1/routing?'+query);const p=data.features?.[0]?.properties;if(!p)throw Error('Geoapify returned no route');
   let t=departMs;const legs=(p.legs&&p.legs.length?p.legs:[{distance:p.distance,time:p.time}]).map(l=>{const dep=t;t+=l.time*1000;return {miles:l.distance/1609.344,minutes:l.time/60,trafficDelayMinutes:null,departAt:new Date(dep).toISOString(),arriveAt:new Date(t).toISOString()}});
   return {miles:p.distance/1609.344,minutes:p.time/60,trafficDelayMinutes:null,provider:'Geoapify (no live traffic)',ferry:'unchecked',legs}};
+
+// ---- Road charges on the route ----
+// Known charging points (anchor + radius in metres). Detection uses the actual route geometry,
+// and the time each point is reached so charging hours can be applied.
+const CROSSINGS=[
+  {id:'dartford',name:'Dartford Crossing',anchors:[[51.4645,0.2600],[51.4673,0.2577]],r:600},
+  {id:'blackwall',name:'Blackwall / Silvertown Tunnel',anchors:[[51.5025,-0.0010],[51.5065,0.0110]],r:450},
+  {id:'tyne',name:'Tyne Tunnels',anchors:[[54.9917,-1.4664]],r:500},
+  {id:'tamar',name:'Tamar Bridge',anchors:[[50.4083,-4.2287]],r:400,eastboundOnly:true},
+];
+const M6TOLL_BOX={lat:[52.50,52.74],lon:[-2.12,-1.62]};
+// Approximate London Congestion Charge zone boundary (inner ring road), [lat,lon].
+const CC_ZONE=[[51.5205,-0.1700],[51.5245,-0.1560],[51.5300,-0.1230],[51.5320,-0.1060],[51.5260,-0.0880],[51.5240,-0.0770],[51.5130,-0.0710],[51.5055,-0.0750],[51.4945,-0.0850],[51.4950,-0.1000],[51.4880,-0.1270],[51.4950,-0.1430],[51.5025,-0.1520],[51.5130,-0.1590]];
+const distM=(a,b)=>{const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const inPoly=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>p[0])!==(yj>p[0]))&&(p[1]<(xj-xi)*(p[0]-yi)/(yj-yi)+xi))inside=!inside}return inside};
+function roadCharges(route,debug){
+  if(!route.legPoints||!route.legPoints.length)return {checked:false,charges:[]};
+  // time at every point: within each leg, proportional to distance travelled
+  const pts=[],times=[];
+  route.legPoints.forEach((lp,li)=>{const leg=route.legs[li]||{};const dep=Date.parse(leg.departAt),arr=Date.parse(leg.arriveAt);const cum=[0];for(let i=1;i<lp.length;i++)cum.push(cum[i-1]+distM(lp[i-1],lp[i]));const tot=cum[cum.length-1]||1;lp.forEach((p,i)=>{pts.push(p);times.push(Number.isFinite(dep)&&Number.isFinite(arr)?new Date(dep+(arr-dep)*cum[i]/tot).toISOString():null)})});
+  const charges=[],near={};
+  for(const c of CROSSINGS){let best=Infinity,hit=-1;for(let i=0;i<pts.length;i++){for(const a of c.anchors){const d=distM(pts[i],a);if(d<best)best=d;if(d<=c.r&&hit<0)hit=i}}near[c.id]=Math.round(best);
+    if(hit>=0){if(c.eastboundOnly){const before=pts[Math.max(0,hit-25)],after=pts[Math.min(pts.length-1,hit+25)];if(!(after[1]>before[1]))continue}charges.push({id:c.id,name:c.name,at:times[hit]})}}
+  // M6 Toll: a TomTom toll-road section inside the M6 Toll area
+  const tolls=(route.sections||[]).filter(x=>x.sectionType==='TOLL_ROAD');
+  for(const t of tolls){const seg=pts.slice(t.startPointIndex,t.endPointIndex+1);if(seg.some(p=>p[0]>=M6TOLL_BOX.lat[0]&&p[0]<=M6TOLL_BOX.lat[1]&&p[1]>=M6TOLL_BOX.lon[0]&&p[1]<=M6TOLL_BOX.lon[1])){charges.push({id:'m6toll',name:'M6 Toll',at:times[t.startPointIndex]});break}}
+  // Congestion Charge zone: every stretch of the route inside the zone, with entry/exit times
+  const spans=[];let cur=null;for(let i=0;i<pts.length;i++){const inside=inPoly(pts[i],CC_ZONE);if(inside&&!cur)cur={from:times[i],to:times[i]};else if(inside)cur.to=times[i];else if(cur){spans.push(cur);cur=null}}if(cur)spans.push(cur);
+  if(spans.length)charges.push({id:'cc',name:'London Congestion Charge',at:spans[0].from,spans});
+  const otherTolls=tolls.length&&!charges.some(c=>c.id==='m6toll')&&!charges.some(c=>['dartford','tyne','tamar','blackwall'].includes(c.id));
+  return {checked:true,charges,unknownToll:!!otherTolls,...(debug?{nearestMetres:near,tollSections:tolls.length}:{})};
+}
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'POST required'});if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});try{const user=await verify(req,res);if(!user)return res.status(401).json({error:'Please sign in'});const body=req.body||{};const {driver,pickup,delivery}=body;const okText=s=>typeof s==='string'&&s.trim().length>=2&&s.length<=160;
 let allowance=Number(body.allowanceMinutes);if(!Number.isFinite(allowance)||allowance<0||allowance>240)allowance=15;
 const stops=Array.isArray(body.stops)?body.stops.filter(x=>typeof x==='string'&&x.trim()):[];
@@ -44,6 +76,7 @@ const opens=Date.parse(body.collectionOpens||'');const earliest=Number.isFinite(
 const jobDepart=Math.max(collectionArrive??now,earliest??0)+allowance*60000;
 const route=await run(chain,jobDepart);
 const labels=chain.map(p=>p.label);
+const rc=roadCharges(route,!!body.debug);route.roadCharges=rc;delete route.legPoints;delete route.sections;if(dead){delete dead.legPoints;delete dead.sections}
 route.legs=(route.legs||[]).map((l,i)=>({...l,from:chainText[i],to:chainText[i+1],fromLabel:labels[i],toLabel:labels[i+1]}));
 const timing={now:new Date(now).toISOString(),allowanceMinutes:allowance,collectionOpens:earliest?new Date(earliest).toISOString():null,collectionArrive:collectionArrive?new Date(collectionArrive).toISOString():null,jobDepart:route.departAt,deliveryArrive:route.arriveAt,totalMinutes:(Date.parse(route.arriveAt)-now)/60000,trafficDelayMinutes:[dead,route].filter(Boolean).reduce((t,l)=>t+(l.trafficDelayMinutes||0),0)};
 return res.status(200).json({route,dead,timing,locations:[labels[0],labels[labels.length-1],...(driverPt?[driverPt.label]:[])],stopLocations:labels.slice(1,-1),note:route.provider.startsWith('Geoapify')?'Fallback route does not include live traffic':'Traffic-aware routing enabled'});}catch(err){console.error('Route error:',err.message);return res.status(502).json({error:'Routing unavailable. Check postcodes and provider configuration.'})}};
