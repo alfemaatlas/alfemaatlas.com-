@@ -27,7 +27,8 @@ const tomtomOnce=async(pts,avoidFerries,departMs)=>{const key=process.env.TOMTOM
 const tomtom=async(pts,departMs)=>{const first=await tomtomOnce(pts,false,departMs);if(!first.usesFerry){delete first.usesFerry;return {...first,ferry:'none'}}try{const alt=await tomtomOnce(pts,true,departMs);if(alt.usesFerry)throw Error('still ferry');delete alt.usesFerry;return {...alt,ferry:'avoided',ferryRouteMiles:first.miles}}catch{delete first.usesFerry;return {...first,ferry:'unavoidable'}}};
 const geoapify=async(pts,departMs)=>{const key=process.env.GEOAPIFY_API_KEY;if(!key)throw Error('Geoapify routing not configured');const query=new URLSearchParams({waypoints:pts.map(p=>`${p.lat},${p.lon}`).join('|'),mode:'drive',apiKey:key});const data=await fetchJson('https://api.geoapify.com/v1/routing?'+query);const p=data.features?.[0]?.properties;if(!p)throw Error('Geoapify returned no route');
   let t=departMs;const legs=(p.legs&&p.legs.length?p.legs:[{distance:p.distance,time:p.time}]).map(l=>{const dep=t;t+=l.time*1000;return {miles:l.distance/1609.344,minutes:l.time/60,trafficDelayMinutes:null,departAt:new Date(dep).toISOString(),arriveAt:new Date(t).toISOString()}});
-  return {miles:p.distance/1609.344,minutes:p.time/60,trafficDelayMinutes:null,provider:'Geoapify (no live traffic)',ferry:'unchecked',legs}};
+  const geom=data.features[0].geometry;const lines=geom&&geom.type==='MultiLineString'?geom.coordinates:geom&&geom.type==='LineString'?[geom.coordinates]:[];
+  return {miles:p.distance/1609.344,minutes:p.time/60,trafficDelayMinutes:null,provider:'Geoapify (no live traffic)',ferry:'unchecked',legs,legPoints:lines.map(l=>l.map(c=>[c[1],c[0]]))}};
 
 // ---- Road charges on the route ----
 // Known charging points (anchor + radius in metres). Detection uses the actual route geometry,
@@ -47,7 +48,7 @@ const distM=(a,b)=>{const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1]
 const segM=(p,a,b)=>{const k=Math.cos(p[0]*Math.PI/180),ax=(a[1]-p[1])*k,ay=a[0]-p[0],bx=(b[1]-p[1])*k,by=b[0]-p[0],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)*111320};
 const inPoly=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>p[0])!==(yj>p[0]))&&(p[1]<(xj-xi)*(p[0]-yi)/(yj-yi)+xi))inside=!inside}return inside};
 function roadCharges(route,debug){
-  if(!route.legPoints||!route.legPoints.length)return {checked:false,charges:[]};
+  if(!route.provider||!route.provider.startsWith('TomTom')||!route.legPoints||!route.legPoints.length)return {checked:false,charges:[]};
   // time at every point: within each leg, proportional to distance travelled
   const pts=[],times=[];
   route.legPoints.forEach((lp,li)=>{const leg=route.legs[li]||{};const dep=Date.parse(leg.departAt),arr=Date.parse(leg.arriveAt);const cum=[0];for(let i=1;i<lp.length;i++)cum.push(cum[i-1]+distM(lp[i-1],lp[i]));const tot=cum[cum.length-1]||1;lp.forEach((p,i)=>{pts.push(p);times.push(Number.isFinite(dep)&&Number.isFinite(arr)?new Date(dep+(arr-dep)*cum[i]/tot).toISOString():null)})});
@@ -72,6 +73,8 @@ function roadCharges(route,debug){
   const otherTolls=tolls.some(t=>!known.has(t));
   return {checked:true,charges,unknownToll:!!otherTolls,...(debug?{nearestMetres:near,tollSections:tolls.length}:{})};
 }
+// Thin a polyline to at most n points (keeps first and last) for the map.
+const thin=(pts,n=250)=>{if(!pts||pts.length<=n)return (pts||[]).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);const out=[];const step=(pts.length-1)/(n-1);for(let i=0;i<n;i++){const p=pts[Math.round(i*step)];out.push([+p[0].toFixed(5),+p[1].toFixed(5)])}return out};
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'POST required'});if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});try{const user=await verify(req,res);if(!user)return res.status(401).json({error:'Please sign in'});const body=req.body||{};const {driver,pickup,delivery}=body;const okText=s=>typeof s==='string'&&s.trim().length>=2&&s.length<=160;
 let allowance=Number(body.allowanceMinutes);if(!Number.isFinite(allowance)||allowance<0||allowance>240)allowance=15;
 const stops=Array.isArray(body.stops)?body.stops.filter(x=>typeof x==='string'&&x.trim()):[];
@@ -88,7 +91,9 @@ const opens=Date.parse(body.collectionOpens||'');const earliest=Number.isFinite(
 const jobDepart=Math.max(collectionArrive??now,earliest??0)+allowance*60000;
 const route=await run(chain,jobDepart);
 const labels=chain.map(p=>p.label);
-const rc=roadCharges(route,!!body.debug);route.roadCharges=rc;delete route.legPoints;delete route.sections;if(dead){delete dead.legPoints;delete dead.sections}
+const rc=roadCharges(route,!!body.debug);route.roadCharges=rc;
+const geometry={job:thin((route.legPoints||[]).flat()),dead:dead?thin((dead.legPoints||[]).flat(),120):[],points:[...(driverPt?[{role:'van',label:driverPt.label,lat:driverPt.lat,lon:driverPt.lon}]:[]),...chain.map((p,i)=>({role:i===0?'collection':i===chain.length-1?'delivery':'stop',label:p.label,lat:p.lat,lon:p.lon}))]};
+delete route.legPoints;delete route.sections;if(dead){delete dead.legPoints;delete dead.sections}
 route.legs=(route.legs||[]).map((l,i)=>({...l,from:chainText[i],to:chainText[i+1],fromLabel:labels[i],toLabel:labels[i+1]}));
 const timing={now:new Date(now).toISOString(),allowanceMinutes:allowance,collectionOpens:earliest?new Date(earliest).toISOString():null,collectionArrive:collectionArrive?new Date(collectionArrive).toISOString():null,jobDepart:route.departAt,deliveryArrive:route.arriveAt,totalMinutes:(Date.parse(route.arriveAt)-now)/60000,trafficDelayMinutes:[dead,route].filter(Boolean).reduce((t,l)=>t+(l.trafficDelayMinutes||0),0)};
-return res.status(200).json({route,dead,timing,locations:[labels[0],labels[labels.length-1],...(driverPt?[driverPt.label]:[])],stopLocations:labels.slice(1,-1),note:route.provider.startsWith('Geoapify')?'Fallback route does not include live traffic':'Traffic-aware routing enabled'});}catch(err){console.error('Route error:',err.message);return res.status(502).json({error:'Routing unavailable. Check postcodes and provider configuration.'})}};
+return res.status(200).json({route,dead,timing,geometry,locations:[labels[0],labels[labels.length-1],...(driverPt?[driverPt.label]:[])],stopLocations:labels.slice(1,-1),note:route.provider.startsWith('Geoapify')?'Fallback route does not include live traffic':'Traffic-aware routing enabled'});}catch(err){console.error('Route error:',err.message);return res.status(502).json({error:'Routing unavailable. Check postcodes and provider configuration.'})}};
