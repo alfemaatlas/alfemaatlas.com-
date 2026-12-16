@@ -36,9 +36,10 @@ const CROSSINGS=[
   {id:'dartford',name:'Dartford Crossing',anchors:[[51.4645,0.2600],[51.4673,0.2577]],r:600},
   {id:'blackwall',name:'Blackwall / Silvertown Tunnel',anchors:[[51.5025,-0.0010],[51.5065,0.0110]],r:450},
   {id:'tyne',name:'Tyne Tunnels',anchors:[[54.9917,-1.4664]],r:500},
-  {id:'tamar',name:'Tamar Bridge',anchors:[[50.4083,-4.2287]],r:400,eastboundOnly:true},
 ];
-const M6TOLL_BOX={lat:[52.50,52.74],lon:[-2.12,-1.62]};
+// Toll roads TomTom marks as toll sections; identified by area. TomTom marks the Tamar Bridge as a
+// toll only in the charged (eastbound) direction.
+const TOLL_AREAS=[{id:'m6toll',name:'M6 Toll',lat:[52.50,52.74],lon:[-2.12,-1.62]},{id:'tamar',name:'Tamar Bridge',lat:[50.39,50.43],lon:[-4.27,-4.18]}];
 // Approximate London Congestion Charge zone boundary (inner ring road), [lat,lon].
 const CC_ZONE=[[51.5205,-0.1700],[51.5245,-0.1560],[51.5300,-0.1230],[51.5320,-0.1060],[51.5260,-0.0880],[51.5240,-0.0770],[51.5130,-0.0710],[51.5055,-0.0750],[51.4945,-0.0850],[51.4950,-0.1000],[51.4880,-0.1270],[51.4950,-0.1430],[51.5025,-0.1520],[51.5130,-0.1590]];
 const distM=(a,b)=>{const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
@@ -62,11 +63,13 @@ function roadCharges(route,debug){
     if(hit>=0)charges.push({id:c.id,name:c.name,at:times[hit]})}
   // M6 Toll: a TomTom toll-road section inside the M6 Toll area
   const tolls=(route.sections||[]).filter(x=>x.sectionType==='TOLL_ROAD');
-  for(const t of tolls){const seg=pts.slice(t.startPointIndex,t.endPointIndex+1);if(seg.some(p=>p[0]>=M6TOLL_BOX.lat[0]&&p[0]<=M6TOLL_BOX.lat[1]&&p[1]>=M6TOLL_BOX.lon[0]&&p[1]<=M6TOLL_BOX.lon[1])){charges.push({id:'m6toll',name:'M6 Toll',at:times[t.startPointIndex]});break}}
+  const known=new Set();for(const area of TOLL_AREAS)for(const t of tolls){const seg=pts.slice(t.startPointIndex,t.endPointIndex+1);if(seg.some(p=>p[0]>=area.lat[0]&&p[0]<=area.lat[1]&&p[1]>=area.lon[0]&&p[1]<=area.lon[1])){charges.push({id:area.id,name:area.name,at:times[t.startPointIndex]});known.add(t);break}}
+  // toll sections at the anchored crossings are expected too
+  for(const t of tolls){const seg=pts.slice(t.startPointIndex,t.endPointIndex+1);if(CROSSINGS.some(c=>charges.some(x=>x.id===c.id)&&seg.some(p=>c.anchors.some(a=>distM(p,a)<3000))))known.add(t)}
   // Congestion Charge zone: every stretch of the route inside the zone, with entry/exit times
   const spans=[];let cur=null;for(let i=0;i<pts.length;i++){const inside=inPoly(pts[i],CC_ZONE);if(inside&&!cur)cur={from:times[i],to:times[i]};else if(inside)cur.to=times[i];else if(cur){spans.push(cur);cur=null}}if(cur)spans.push(cur);
   if(spans.length)charges.push({id:'cc',name:'London Congestion Charge',at:spans[0].from,spans});
-  const otherTolls=tolls.length&&!charges.some(c=>c.id==='m6toll')&&!charges.some(c=>['dartford','tyne','tamar','blackwall'].includes(c.id));
+  const otherTolls=tolls.some(t=>!known.has(t));
   return {checked:true,charges,unknownToll:!!otherTolls,...(debug?{nearestMetres:near,tollSections:tolls.length}:{})};
 }
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'POST required'});if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});try{const user=await verify(req,res);if(!user)return res.status(401).json({error:'Please sign in'});const body=req.body||{};const {driver,pickup,delivery}=body;const okText=s=>typeof s==='string'&&s.trim().length>=2&&s.length<=160;
