@@ -13,7 +13,6 @@ header.site{background:#fff;border-bottom:2px solid var(--gold);position:sticky;
 #mainnav a:hover{background:#f3f0e6;color:var(--navy)}#mainnav a[aria-current=page]{color:var(--gold)}
 #mainnav a[href="/quote"]{background:var(--gold);color:#fff;margin-left:6px}#mainnav a[href="/quote"]:hover{background:#8c6519}
 #mainnav a[href="/quote"][aria-current=page]{color:#fff;box-shadow:inset 0 0 0 2px #7a5712}
-#mainnav a.tms-btn{border:2px solid var(--gold);color:var(--gold);background:#fff;border-radius:9px;padding:6px 13px;margin-left:8px}#mainnav a.tms-btn:hover{background:var(--gold);color:#fff}
 .menu-btn{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:46px;height:42px;cursor:pointer;position:relative}
 .bars,.bars::before,.bars::after{display:block;position:absolute;left:12px;width:20px;height:2px;background:var(--navy);content:"";transition:.2s}
 .bars{top:20px}.bars::before{top:-6px;left:0}.bars::after{top:6px;left:0}
@@ -61,14 +60,14 @@ form .btn{margin-top:8px}
 footer.site{background:#08142c;color:#c9d3e3;font-size:.92rem;padding:44px 0 0}
 .fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:28px;padding-bottom:30px}
 .fgrid h4{color:#fff;margin:0 0 10px;font-size:.95rem}.fgrid a{display:block;color:#e8c66a;text-decoration:none;padding:3px 0}.fgrid a:hover{color:#fff;text-decoration:underline}
-.flogo{width:200px;height:auto;margin-bottom:8px}.fgrid p{margin:0;color:#aebbd0}
+.flogo{width:200px;height:auto;margin-bottom:8px}.fgrid a.tms-btn{display:inline-block;margin-top:12px;padding:7px 16px;background:#fff;border:2px solid var(--gold);border-radius:9px;color:var(--gold);font-weight:800;text-decoration:none}.fgrid a.tms-btn:hover{background:var(--gold);color:#fff;text-decoration:none}.fgrid p{margin:0;color:#aebbd0}
 .legal{border-top:1px solid #1d2c4a;padding:16px 22px 22px;font-size:.82rem;color:#9fb0c8}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 @media(max-width:980px){.steps{grid-template-columns:repeat(2,1fr)}.fgrid{grid-template-columns:1fr 1fr}.svc{grid-template-columns:1fr}}
-@media(max-width:1120px){
+@media(max-width:860px){
  .menu-btn{display:block}.logo{width:170px}
  #mainnav{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:2px solid var(--gold);flex-direction:column;align-items:stretch;padding:8px 14px 16px;box-shadow:0 12px 24px rgba(16,32,64,.12)}
- #mainnav.open{display:flex}#mainnav a{padding:12px 10px;border-bottom:1px solid #eef2f6;font-size:1rem}#mainnav a[href="/quote"]{margin:10px 0 0;text-align:center}#mainnav a.tms-btn{margin:10px 0 0;text-align:center;padding:10px}
+ #mainnav.open{display:flex}#mainnav a{padding:12px 10px;border-bottom:1px solid #eef2f6;font-size:1rem}#mainnav a[href="/quote"]{margin:10px 0 0;text-align:center}
 }
 @media(max-width:860px){
  .grid,.two{grid-template-columns:1fr}.hero{padding:52px 0}.section{padding:44px 0}dl.facts{grid-template-columns:1fr}dl.facts dd{margin-bottom:6px}
