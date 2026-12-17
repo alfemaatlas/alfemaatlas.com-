@@ -21,18 +21,23 @@ module.exports=async(req,res)=>{
     const user=await verify(req,res);
     if(!user)return res.status(401).json({error:'Please sign in'});
     if(req.method==='GET'){
-      const [settings,jobs]=await Promise.all([
+      const opt=p=>p.catch(()=>null); // newer tables are optional so the TMS still loads without them
+      const [settings,jobs,isAdmin,log]=await Promise.all([
         rest(user,'tms_settings?id=eq.1&select=data,updated_at,updated_by'),
-        rest(user,'tms_jobs?select=id,created_at,created_by_email,data&order=created_at.desc&limit=1000')
+        rest(user,'tms_jobs?select=id,created_at,created_by_email,data&order=created_at.desc&limit=1000'),
+        opt(rest(user,'rpc/tms_is_admin',{method:'POST',body:'{}'})),
+        opt(rest(user,'tms_settings_log?select=id,changed_at,changed_by,changes&order=changed_at.desc&limit=40'))
       ]);
+      const backups=isAdmin===true?await opt(rest(user,'tms_backups?select=id,taken_at,job_count&order=taken_at.desc&limit=12')):null;
       const s=settings&&settings[0];
-      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut)});
+      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut),isAdmin:isAdmin===true,email:user.email||'',settingsLog:log||[],backups:backups||[]});
     }
     if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
     const {action}=req.body||{};
     if(action==='saveSettings'){
       const {settings}=req.body;
       if(!validSettings(settings)||size(settings)>MAX_SETTINGS_BYTES)return res.status(400).json({error:'Invalid settings'});
+      if(await rest(user,'rpc/tms_is_admin',{method:'POST',body:'{}'}).catch(()=>false)!==true)return res.status(403).json({error:'Only admins can change settings'});
       const rows=await rest(user,'tms_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:1,data:settings,updated_at:new Date().toISOString(),updated_by:user.email||''})});
       return res.status(200).json({ok:true,settings:rows[0].data});
     }
@@ -55,6 +60,19 @@ module.exports=async(req,res)=>{
       const out=await rest(user,`tms_jobs?id=eq.${id}&select=id,created_at,created_by_email,data`,{method:'PATCH',body:JSON.stringify({data})});
       if(!out||!out[0])return res.status(403).json({error:'Not allowed to update this job'});
       return res.status(200).json({ok:true,job:jobOut(out[0])});
+    }
+    if(action==='takeBackup'){
+      const id=await rest(user,'rpc/tms_take_backup',{method:'POST',body:'{}'}).catch(e=>{if(/admin/i.test(e.message))return null;throw e});
+      if(id==null)return res.status(403).json({error:'Only admins can take backups'});
+      const backups=await rest(user,'tms_backups?select=id,taken_at,job_count&order=taken_at.desc&limit=12');
+      return res.status(200).json({ok:true,backups});
+    }
+    if(action==='getBackup'){
+      const id=Number(req.body.id);
+      if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid backup'});
+      const rows=await rest(user,`tms_backups?id=eq.${id}&select=id,taken_at,job_count,settings,jobs`);
+      if(!rows||!rows[0])return res.status(404).json({error:'Backup not found (admins only)'});
+      return res.status(200).json({ok:true,backup:rows[0]});
     }
     if(action==='deleteJob'){
       const id=Number(req.body.id);
