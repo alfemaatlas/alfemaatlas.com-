@@ -11,8 +11,8 @@ header.site{background:#fff;border-bottom:2px solid var(--gold);position:sticky;
 #mainnav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 #mainnav a{font-size:.93rem;color:var(--navy);text-decoration:none;font-weight:700;padding:8px 10px;border-radius:6px}
 #mainnav a:hover{background:#f3f0e6;color:var(--navy)}#mainnav a[aria-current=page]{color:var(--gold)}
-#mainnav a[href="quote.html"]{background:var(--gold);color:#fff;margin-left:6px}#mainnav a[href="quote.html"]:hover{background:#8c6519}
-#mainnav a[href="quote.html"][aria-current=page]{color:#fff;box-shadow:inset 0 0 0 2px #7a5712}
+#mainnav a[href="/quote"]{background:var(--gold);color:#fff;margin-left:6px}#mainnav a[href="/quote"]:hover{background:#8c6519}
+#mainnav a[href="/quote"][aria-current=page]{color:#fff;box-shadow:inset 0 0 0 2px #7a5712}
 .menu-btn{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:46px;height:42px;cursor:pointer;position:relative}
 .bars,.bars::before,.bars::after{display:block;position:absolute;left:12px;width:20px;height:2px;background:var(--navy);content:"";transition:.2s}
 .bars{top:20px}.bars::before{top:-6px;left:0}.bars::after{top:6px;left:0}
@@ -67,7 +67,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:860px){
  .menu-btn{display:block}.logo{width:170px}
  #mainnav{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:2px solid var(--gold);flex-direction:column;align-items:stretch;padding:8px 14px 16px;box-shadow:0 12px 24px rgba(16,32,64,.12)}
- #mainnav.open{display:flex}#mainnav a{padding:12px 10px;border-bottom:1px solid #eef2f6;font-size:1rem}#mainnav a[href="quote.html"]{margin:10px 0 0;text-align:center}
+ #mainnav.open{display:flex}#mainnav a{padding:12px 10px;border-bottom:1px solid #eef2f6;font-size:1rem}#mainnav a[href="/quote"]{margin:10px 0 0;text-align:center}
  .grid,.two{grid-template-columns:1fr}.hero{padding:52px 0}.section{padding:44px 0}dl.facts{grid-template-columns:1fr}dl.facts dd{margin-bottom:6px}
 }
 @media(max-width:560px){.steps,.fgrid{grid-template-columns:1fr}.two.tight{grid-template-columns:1fr;gap:0}}

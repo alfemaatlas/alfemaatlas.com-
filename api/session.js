@@ -38,7 +38,7 @@ module.exports=async(req,res)=>{
       const rl=await rateLimit(req,'rec',null,{perIp:5,perUser:0});
       if(rl.blocked)return res.status(429).json({error:'Too many reset requests. Please wait 15 minutes and try again.'});
       await rl.fail(); // every reset request counts towards the limit
-      const r=await auth(`recover?redirect_to=${encodeURIComponent(origin+'/tms-set-password.html')}`,{method:'POST',body:{email}});
+      const r=await auth(`recover?redirect_to=${encodeURIComponent(origin+'/tms-set-password')}`,{method:'POST',body:{email}});
       if(r.status===429)return res.status(429).json({error:'Too many reset requests. Please wait a while and try again.'});
       if(!r.ok)console.error('Recover error',r.status);
       return res.status(200).json({ok:true});

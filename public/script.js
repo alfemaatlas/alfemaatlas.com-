@@ -1,5 +1,5 @@
 // Supabase invite and password-reset links arrive on the home page; send them to the set-password page.
-(function(){var h=location.hash;if(/(^#|&)(access_token|error_code)=/.test(h)&&/type=(invite|recovery)|error_code=/.test(h)){location.replace('/tms-set-password.html'+h)}})();
+(function(){var h=location.hash;if(/(^#|&)(access_token|error_code)=/.test(h)&&/type=(invite|recovery)|error_code=/.test(h)){location.replace('/tms-set-password'+h)}})();
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const y=$('year');if(y)y.textContent=new Date().getFullYear();
