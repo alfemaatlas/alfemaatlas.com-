@@ -75,10 +75,10 @@ function roadCharges(route,debug){
 }
 // Thin a polyline to at most n points (keeps first and last) for the map.
 const thin=(pts,n=250)=>{if(!pts||pts.length<=n)return (pts||[]).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);const out=[];const step=(pts.length-1)/(n-1);for(let i=0;i<n;i++){const p=pts[Math.round(i*step)];out.push([+p[0].toFixed(5),+p[1].toFixed(5)])}return out};
-module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'POST required'});if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});try{const user=await verify(req,res);if(!user)return res.status(401).json({error:'Please sign in'});const body=req.body||{};const {driver,pickup,delivery}=body;const okText=s=>typeof s==='string'&&s.trim().length>=2&&s.length<=160;
+module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'POST required'});if(!sameOrigin(req))return res.status(403).json({error:'Forbidden'});try{const user=await verify(req,res);if(!user)return res.status(401).json({error:'Please sign in'});const body=req.body||{};const {driver,pickup,delivery,home}=body;const okText=s=>typeof s==='string'&&s.trim().length>=2&&s.length<=160;
 let allowance=Number(body.allowanceMinutes);if(!Number.isFinite(allowance)||allowance<0||allowance>240)allowance=15;
 const stops=Array.isArray(body.stops)?body.stops.filter(x=>typeof x==='string'&&x.trim()):[];
-if(![pickup,delivery,...stops].every(okText)||stops.length>10||driver!=null&&(typeof driver!=='string'||driver.length>160))return res.status(400).json({error:'Valid collection, stops (up to 10) and delivery required'});
+if(![pickup,delivery,...stops].every(okText)||stops.length>10||driver!=null&&(typeof driver!=='string'||driver.length>160)||home!=null&&(typeof home!=='string'||home.length>160))return res.status(400).json({error:'Valid collection, stops (up to 10) and delivery required'});
 const chainText=[pickup,...stops,delivery];
 const [chain,driverPt]=await Promise.all([Promise.all(chainText.map(coords)),driver?.trim()?coords(driver):null]);
 // Driver leaves now; the job leaves collection after arrival (or when the pickup window opens) plus the allowance.
@@ -90,10 +90,12 @@ const collectionArrive=dead?Date.parse(dead.arriveAt):null;
 const opens=Date.parse(body.collectionOpens||'');const earliest=Number.isFinite(opens)&&opens>now&&opens<now+14*86400000?opens:null;
 const jobDepart=Math.max(collectionArrive??now,earliest??0)+allowance*60000;
 const route=await run(chain,jobDepart);
+// Empty trip back to the driver's home base after delivery (optional; never blocks the quote).
+let homeTrip=null;if(typeof home==='string'&&home.trim().length>=2){try{const hp=await coords(home);if(hp){const h=await run([chain[chain.length-1],hp],Date.parse(route.arriveAt));homeTrip={miles:h.miles,minutes:h.minutes,departAt:h.departAt,arriveAt:h.arriveAt,label:hp.label,lat:hp.lat,lon:hp.lon,provider:h.provider}}}catch(e){homeTrip={error:'Home base could not be routed'}}}
 const labels=chain.map(p=>p.label);
 const rc=roadCharges(route,!!body.debug);route.roadCharges=rc;
 const geometry={job:thin((route.legPoints||[]).flat()),dead:dead?thin((dead.legPoints||[]).flat(),120):[],points:[...(driverPt?[{role:'van',label:driverPt.label,lat:driverPt.lat,lon:driverPt.lon}]:[]),...chain.map((p,i)=>({role:i===0?'collection':i===chain.length-1?'delivery':'stop',label:p.label,lat:p.lat,lon:p.lon}))]};
 delete route.legPoints;delete route.sections;if(dead){delete dead.legPoints;delete dead.sections}
 route.legs=(route.legs||[]).map((l,i)=>({...l,from:chainText[i],to:chainText[i+1],fromLabel:labels[i],toLabel:labels[i+1]}));
 const timing={now:new Date(now).toISOString(),allowanceMinutes:allowance,collectionOpens:earliest?new Date(earliest).toISOString():null,collectionArrive:collectionArrive?new Date(collectionArrive).toISOString():null,jobDepart:route.departAt,deliveryArrive:route.arriveAt,totalMinutes:(Date.parse(route.arriveAt)-now)/60000,trafficDelayMinutes:[dead,route].filter(Boolean).reduce((t,l)=>t+(l.trafficDelayMinutes||0),0)};
-return res.status(200).json({route,dead,timing,geometry,locations:[labels[0],labels[labels.length-1],...(driverPt?[driverPt.label]:[])],stopLocations:labels.slice(1,-1),note:route.provider.startsWith('Geoapify')?'Fallback route does not include live traffic':'Traffic-aware routing enabled'});}catch(err){console.error('Route error:',err.message);return res.status(502).json({error:'Routing unavailable. Check postcodes and provider configuration.'})}};
+return res.status(200).json({route,dead,home:homeTrip,timing,geometry,locations:[labels[0],labels[labels.length-1],...(driverPt?[driverPt.label]:[])],stopLocations:labels.slice(1,-1),note:route.provider.startsWith('Geoapify')?'Fallback route does not include live traffic':'Traffic-aware routing enabled'});}catch(err){console.error('Route error:',err.message);return res.status(502).json({error:'Routing unavailable. Check postcodes and provider configuration.'})}};
