@@ -12,6 +12,10 @@ async function rest(user,path,options={}){
 }
 const jobOut=row=>({...(row.data||{}),id:row.id,created:row.data?.created||row.created_at,savedBy:row.created_by_email||''});
 const size=o=>Buffer.byteLength(JSON.stringify(o));
+// Fleet rows: a driver + van with their current location, home base and status.
+const VANS=['Small Van','Midi','SWB','MWB','LWB'],STATUS=['available','busy','off'];
+const fleetOut=row=>({...(row.data||{}),id:row.id,updatedAt:row.updated_at,updatedBy:row.updated_by||''});
+const cleanVan=v=>{if(!v||typeof v!=='object')return null;const t=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';const out={driver:t(v.driver,60),van:VANS.includes(v.van)?v.van:'',reg:t(v.reg,12).toUpperCase(),location:t(v.location,80),home:t(v.home,80),status:STATUS.includes(v.status)?v.status:'available',notes:t(v.notes,200),phone:t(v.phone,30)};return out.driver&&out.van?out:null};
 const validSettings=s=>s&&typeof s==='object'&&!Array.isArray(s)&&s.rates&&typeof s.rates==='object';
 
 module.exports=async(req,res)=>{
@@ -22,15 +26,16 @@ module.exports=async(req,res)=>{
     if(!user)return res.status(401).json({error:'Please sign in'});
     if(req.method==='GET'){
       const opt=p=>p.catch(()=>null); // newer tables are optional so the TMS still loads without them
-      const [settings,jobs,isAdmin,log]=await Promise.all([
+      const [settings,jobs,isAdmin,log,fleet]=await Promise.all([
         rest(user,'tms_settings?id=eq.1&select=data,updated_at,updated_by'),
         rest(user,'tms_jobs?select=id,created_at,created_by_email,data&order=created_at.desc&limit=1000'),
         opt(rest(user,'rpc/tms_is_admin',{method:'POST',body:'{}'})),
-        opt(rest(user,'tms_settings_log?select=id,changed_at,changed_by,changes&order=changed_at.desc&limit=40'))
+        opt(rest(user,'tms_settings_log?select=id,changed_at,changed_by,changes&order=changed_at.desc&limit=40')),
+        opt(rest(user,'tms_fleet?select=id,data,updated_at,updated_by&order=id.asc&limit=200'))
       ]);
       const backups=isAdmin===true?await opt(rest(user,'tms_backups?select=id,taken_at,job_count&order=taken_at.desc&limit=12')):null;
       const s=settings&&settings[0];
-      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut),isAdmin:isAdmin===true,email:user.email||'',settingsLog:log||[],backups:backups||[]});
+      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut),isAdmin:isAdmin===true,email:user.email||'',settingsLog:log||[],backups:backups||[],fleet:(fleet||[]).map(fleetOut)});
     }
     if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
     const {action}=req.body||{};
@@ -60,6 +65,23 @@ module.exports=async(req,res)=>{
       const out=await rest(user,`tms_jobs?id=eq.${id}&select=id,created_at,created_by_email,data`,{method:'PATCH',body:JSON.stringify({data})});
       if(!out||!out[0])return res.status(403).json({error:'Not allowed to update this job'});
       return res.status(200).json({ok:true,job:jobOut(out[0])});
+    }
+    if(action==='fleetSave'){
+      const v=cleanVan(req.body.van);
+      if(!v)return res.status(400).json({error:'Enter a driver name and van type.'});
+      const id=req.body.id==null?null:Number(req.body.id);
+      if(id!==null&&(!Number.isInteger(id)||id<=0))return res.status(400).json({error:'Invalid van'});
+      const row={data:v,updated_at:new Date().toISOString(),updated_by:user.email||''};
+      const out=id===null?await rest(user,'tms_fleet?select=id,data,updated_at,updated_by',{method:'POST',body:JSON.stringify(row)}):await rest(user,`tms_fleet?id=eq.${id}&select=id,data,updated_at,updated_by`,{method:'PATCH',body:JSON.stringify(row)});
+      if(!out||!out[0])return res.status(404).json({error:'Van not found'});
+      return res.status(200).json({ok:true,van:fleetOut(out[0])});
+    }
+    if(action==='fleetDelete'){
+      const id=Number(req.body.id);
+      if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid van'});
+      const out=await rest(user,`tms_fleet?id=eq.${id}`,{method:'DELETE'});
+      if(!out||!out.length)return res.status(403).json({error:'Only admins can remove vans'});
+      return res.status(200).json({ok:true});
     }
     if(action==='takeBackup'){
       const id=await rest(user,'rpc/tms_take_backup',{method:'POST',body:'{}'}).catch(e=>{if(/admin/i.test(e.message))return null;throw e});
