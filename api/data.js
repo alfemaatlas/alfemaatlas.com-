@@ -42,6 +42,20 @@ module.exports=async(req,res)=>{
       const rows=await rest(user,'tms_jobs?select=id,created_at,created_by_email,data',{method:'POST',body:JSON.stringify(list.map(j=>{const {id,savedBy,...data}=j;return {data,...(data.created&&!isNaN(Date.parse(data.created))?{created_at:new Date(data.created).toISOString()}:{})}}))});
       return res.status(200).json({ok:true,jobs:rows.map(jobOut)});
     }
+    if(action==='setOutcome'){
+      // Record what happened to a quote: won / lost / no reply, with prices. Merges into the saved job.
+      const id=Number(req.body.id),o=req.body.outcome;
+      const okNum=v=>v===null||v===undefined||v===''||Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<1e6;
+      if(!Number.isInteger(id)||id<=0||!o||typeof o!=='object'||!['won','lost','noreply',''].includes(o.status)||!okNum(o.bid)||!okNum(o.agreed)||!okNum(o.winning)||(o.note!=null&&(typeof o.note!=='string'||o.note.length>300)))return res.status(400).json({error:'Invalid outcome'});
+      const rows=await rest(user,`tms_jobs?id=eq.${id}&select=id,created_at,created_by_email,data`);
+      if(!rows||!rows[0])return res.status(404).json({error:'Saved job not found'});
+      const num=v=>v===null||v===undefined||v===''?null:Math.round(Number(v)*100)/100;
+      const outcome=o.status?{status:o.status,bid:num(o.bid),agreed:num(o.agreed),winning:num(o.winning),note:(o.note||'').trim(),at:new Date().toISOString(),by:user.email||''}:null;
+      const data={...(rows[0].data||{}),outcome};
+      const out=await rest(user,`tms_jobs?id=eq.${id}&select=id,created_at,created_by_email,data`,{method:'PATCH',body:JSON.stringify({data})});
+      if(!out||!out[0])return res.status(403).json({error:'Not allowed to update this job'});
+      return res.status(200).json({ok:true,job:jobOut(out[0])});
+    }
     if(action==='deleteJob'){
       const id=Number(req.body.id);
       if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid job'});
