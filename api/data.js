@@ -26,17 +26,18 @@ module.exports=async(req,res)=>{
     if(!user)return res.status(401).json({error:'Please sign in'});
     if(req.method==='GET'){
       const opt=p=>p.catch(()=>null); // newer tables are optional so the TMS still loads without them
-      const [settings,jobs,isAdmin,log,fleet,customers]=await Promise.all([
+      const [settings,jobs,isAdmin,log,fleet,customers,enquiries]=await Promise.all([
         rest(user,'tms_settings?id=eq.1&select=data,updated_at,updated_by'),
         rest(user,'tms_jobs?select=id,created_at,created_by_email,data&order=created_at.desc&limit=1000'),
         opt(rest(user,'rpc/tms_is_admin',{method:'POST',body:'{}'})),
         opt(rest(user,'tms_settings_log?select=id,changed_at,changed_by,changes&order=changed_at.desc&limit=40')),
         opt(rest(user,'tms_fleet?select=id,data,updated_at,updated_by&order=id.asc&limit=200')),
-        opt(rest(user,'tms_customers?select=key,data,updated_at,updated_by&limit=1000'))
+        opt(rest(user,'tms_customers?select=key,data,updated_at,updated_by&limit=1000')),
+        opt(rest(user,'tms_enquiries?select=id,created_at,kind,data,status,handled_by,handled_at&order=created_at.desc&limit=300'))
       ]);
       const backups=isAdmin===true?await opt(rest(user,'tms_backups?select=id,taken_at,job_count&order=taken_at.desc&limit=12')):null;
       const s=settings&&settings[0];
-      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut),isAdmin:isAdmin===true,email:user.email||'',settingsLog:log||[],backups:backups||[],fleet:(fleet||[]).map(fleetOut),customers:(customers||[]).map(c=>({...(c.data||{}),key:c.key,updatedAt:c.updated_at,updatedBy:c.updated_by||''}))});
+      return res.status(200).json({settings:s?s.data:null,settingsUpdated:s?{at:s.updated_at,by:s.updated_by}:null,jobs:(jobs||[]).map(jobOut),isAdmin:isAdmin===true,email:user.email||'',settingsLog:log||[],backups:backups||[],fleet:(fleet||[]).map(fleetOut),enquiries:enquiries||[],customers:(customers||[]).map(c=>({...(c.data||{}),key:c.key,updatedAt:c.updated_at,updatedBy:c.updated_by||''}))});
     }
     if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
     const {action}=req.body||{};
@@ -66,6 +67,13 @@ module.exports=async(req,res)=>{
       const out=await rest(user,`tms_jobs?id=eq.${id}&select=id,created_at,created_by_email,data`,{method:'PATCH',body:JSON.stringify({data})});
       if(!out||!out[0])return res.status(403).json({error:'Not allowed to update this job'});
       return res.status(200).json({ok:true,job:jobOut(out[0])});
+    }
+    if(action==='enquiryStatus'){
+      const id=Number(req.body.id),status=req.body.status;
+      if(!Number.isInteger(id)||id<=0||!['new','replied','closed'].includes(status))return res.status(400).json({error:'Invalid request'});
+      const out=await rest(user,`tms_enquiries?id=eq.${id}&select=id,created_at,kind,data,status,handled_by,handled_at`,{method:'PATCH',body:JSON.stringify({status,handled_by:status==='new'?null:(user.email||''),handled_at:status==='new'?null:new Date().toISOString()})});
+      if(!out||!out[0])return res.status(404).json({error:'Enquiry not found'});
+      return res.status(200).json({ok:true,enquiry:out[0]});
     }
     if(action==='customerSave'){
       const c=req.body.customer||{},t=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
