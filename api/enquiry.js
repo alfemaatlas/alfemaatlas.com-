@@ -11,8 +11,8 @@ const validPhone=p=>!p||/^[+()\d\s-]{7,20}$/.test(p);
 function clean(kind,b){
   const base={name:t(b.name,80),email:t(b.email,254).toLowerCase(),phone:t(b.phone,20),company:t(b.company,120),consent:b.consent===true};
   if(kind==='contact')return {...base,topic:t(b.topic,40),message:long(b.message,3000)};
-  if(kind==='quote')return {...base,collection:t(b.collection,120),delivery:t(b.delivery,120),date:t(b.date,40),van:t(b.van,30),miles:t(String(b.miles??''),10),estimate:t(String(b.estimate??''),20),stops:t(String(b.stops??''),5),details:long(b.details,2000)};
-  if(kind==='driver')return {...base,area:t(b.area,80),licence:t(b.licence,20),experience:t(b.experience,40),rightToWork:t(b.rightToWork,10),message:long(b.message,2000)};
+  if(kind==='quote')return {...base,collection:t(b.collection??b.from,120),delivery:t(b.delivery??b.to,120),date:t(b.date??b.when,40),van:t(b.van,30),miles:t(String(b.miles??''),10),estimate:t(String(b.estimate??b.guidePrice??''),20),stops:t(String(b.stops??b.extraDrops??''),5),details:long(b.details??b.goods,2000)};
+  if(kind==='driver')return {...base,area:t(b.area,80),licence:t(b.licence,20),experience:t(b.experience,40),rightToWork:t(b.rightToWork,10),message:long(b.message??b.notes,2000)};
   return null;
 }
 const label={contact:'Contact enquiry',quote:'Quote request',driver:'Driver interest'};
