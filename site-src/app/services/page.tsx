@@ -7,7 +7,7 @@ import Faq from "@/components/Faq";
 import { ArrowRight, Check, Phone } from "@/components/Icons";
 
 export const metadata: Metadata = { alternates: { canonical: "/services" },
-  title: "Services and van sizes",
+  title: "Courier and van delivery services",
   description:
     "Same-day courier, planned multi-drop, and contract van delivery from Manchester across mainland Britain, with five dedicated van sizes.",
 };
@@ -17,14 +17,14 @@ export default function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="Dedicated van delivery across mainland Britain."
-        lead="Every job goes straight from collection to delivery in its own van, planned around live traffic with a fixed price confirmed up front."
+        title="Courier and van delivery, done properly."
+        lead="From one urgent box to a full LWB load, we move it direct, on time, in the right van."
         image="/images/editorial-motorway.jpg"
-        imageAlt="Deep navy commercial delivery van travelling along a British motorway at golden hour"
+        imageAlt="Navy van on a UK motorway at golden hour"
         actions={
           <>
             <Link href="/quote" className="btn btn-gold">
-              Get a firm quote
+              Get a quote
               <ArrowRight />
             </Link>
             <a href={company.phones[0].href} className="btn btn-ghost-dark">
@@ -81,9 +81,9 @@ export default function ServicesPage() {
         <div className="wrap">
           <SectionHead
             tone="dark"
-            eyebrow="Our fleet"
-            title="Five van sizes, from small parcels to full loads."
-            lead="Compare load length, payload, and per-mile guide rates across our dedicated van classes."
+            eyebrow="Our vans"
+            title="Five van sizes."
+            lead="Typical sizes. Every van model is different, so tell us the size and weight of your load and we will confirm the right van."
           />
           <div className="mt-10">
             <VanLineup tone="dark" />
@@ -95,9 +95,9 @@ export default function ServicesPage() {
       <section className="bg-mist py-20 sm:py-24 border-b border-line">
         <div className="wrap">
           <SectionHead
-            eyebrow="Clear pricing"
-            title="What goes into a confirmed quote."
-            lead="We show every cost up front before you book, with nothing added later unless the job changes."
+            eyebrow="Pricing"
+            title="What affects the price."
+            lead="You get the price before we book anything."
           />
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {priceFactors.map((pf, idx) => (
@@ -120,7 +120,7 @@ export default function ServicesPage() {
             <div className="lg:col-span-4">
               <p className="eyebrow text-gold-ink">FAQs</p>
               <h2 className="display mt-2.5 text-[clamp(1.75rem,3vw,2.35rem)] font-bold text-navy">
-                Questions about booking.
+                Questions.
               </h2>
             </div>
             <div className="lg:col-span-8">

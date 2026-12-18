@@ -5,28 +5,15 @@ import { CtaPanel, PageHero, SectionHead } from "@/components/Blocks";
 import { ArrowRight, Check } from "@/components/Icons";
 
 export const metadata: Metadata = { alternates: { canonical: "/business" },
-  title: "For business",
+  title: "Business delivery, contract routes and overflow capacity",
   description:
-    "Contract routes, overflow van capacity and account terms for businesses, courier companies and logistics firms.",
+    "Regular routes for your business, and extra vans for courier and logistics companies when their own fleet is full.",
 };
 
-const bizPoints = [
-  {
-    title: "Daily and weekly contract routes",
-    body: "Set collection windows, familiar drivers and consistent delivery times for regular branches, depots or customers.",
-  },
-  {
-    title: "Overflow and subcontract capacity",
-    body: "Extra dedicated vans when your own fleet is at capacity, a vehicle is off the road or seasonal volume spikes.",
-  },
-  {
-    title: "Direct communication",
-    body: "Speak straight to the team planning your route, with clear collection ETAs and confirmation on delivery.",
-  },
-  {
-    title: "Account invoicing",
-    body: "Regular customers can work on agreed account terms, with job updates and delivery confirmation by phone or email.",
-  },
+const ways = [
+  { title: "Regular routes", body: "Daily or weekly collections and deliveries on agreed routes, with the same standards every time." },
+  { title: "Overflow and subcontract", body: "We take on jobs for courier companies and logistics firms, including through Courier Exchange, when you need another van." },
+  { title: "Retail and e-commerce", body: "Store transfers, stock moves, timed deliveries and returns, planned around your opening hours." },
 ];
 
 export default function BusinessPage() {
@@ -34,18 +21,18 @@ export default function BusinessPage() {
     <>
       <PageHero
         eyebrow="For business"
-        title="Reliable dedicated vans for regular routes and overflow work."
-        lead="We support manufacturers, wholesalers, trade suppliers, courier firms and logistics operators across mainland Britain."
+        title="Reliable van capacity when you need it."
+        lead="Regular routes for your business, and extra vans for courier and logistics companies when their own fleet is full."
         image="/images/editorial-business.jpg"
         imageAlt="Navy delivery vans at warehouse loading bays"
         actions={
           <>
-            <Link href="/quote" className="btn btn-gold">
-              Request a business quote
+            <Link href="/contact?topic=regular" className="btn btn-gold">
+              Discuss your requirements
               <ArrowRight />
             </Link>
-            <Link href="/contact?topic=regular" className="btn btn-ghost-dark">
-              Talk to us about regular work
+            <Link href="/quote" className="btn btn-ghost-dark">
+              Get a quote
             </Link>
           </>
         }
@@ -65,25 +52,31 @@ export default function BusinessPage() {
               </div>
             </div>
             <div className="lg:col-span-6">
-              <p className="eyebrow text-gold-ink">How we work with businesses</p>
+              <p className="eyebrow text-gold-ink">What you can expect</p>
               <h2 className="display mt-2.5 text-[clamp(1.85rem,3vw,2.5rem)] font-bold text-navy">
-                Built around realistic schedules and straight pricing.
+                Our driver and van model.
               </h2>
               <p className="mt-4 text-[15.5px] leading-relaxed text-muted">
-                Every route is planned using live traffic data so your warehouse team and end customers get realistic collection and arrival times, not guesswork.
+                We are building a team of directly employed drivers using company-provided vans, rather than relying only on self-employed couriers. That means trained, accountable people and well-maintained vans on your work.
               </p>
               <ul className="mt-6 space-y-3 border-t border-line pt-6 text-[15px] text-ink">
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 shrink-0 text-gold" />
-                  <span>Five dedicated van sizes from Small Van up to 4.0 m LWB</span>
+                  <span><strong className="font-semibold text-navy">Clear quotes</strong> worked out from the actual route, with extras listed.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 shrink-0 text-gold" />
-                  <span>Agreed fixed rates for regular runs and multi-drop schedules</span>
+                  <span><strong className="font-semibold text-navy">Realistic timings</strong> from live-traffic planning, including the drive to your collection.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 shrink-0 text-gold" />
-                  <span>Account terms and invoicing for regular customers</span>
+                  <span><strong className="font-semibold text-navy">One point of contact:</strong> call{" "}
+                    <a href={company.phones[0].href} className="link tabular-nums">{company.phones[0].label}</a> or email{" "}
+                    <a href={`mailto:${company.email}`} className="link">{company.email}</a>.</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="mt-1 shrink-0 text-gold" />
+                  <span><strong className="font-semibold text-navy">Account terms</strong> can be agreed for regular customers.</span>
                 </li>
               </ul>
             </div>
@@ -94,11 +87,11 @@ export default function BusinessPage() {
       <section className="bg-mist py-20 sm:py-24 border-y border-line/70">
         <div className="wrap">
           <SectionHead
-            eyebrow="What to expect"
-            title="Consistent service on every run."
+            eyebrow="Ways we work together"
+            title="How we work with businesses."
           />
-          <div className="mt-12 grid gap-6 sm:grid-cols-2">
-            {bizPoints.map((p, idx) => (
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {ways.map((p, idx) => (
               <div key={p.title} className="rounded-2xl border border-line bg-white p-7">
                 <span className="font-display text-[12px] font-bold text-gold-ink tabular-nums">0{idx + 1}</span>
                 <h3 className="display mt-2 text-[20px] font-bold text-navy">{p.title}</h3>
@@ -109,11 +102,7 @@ export default function BusinessPage() {
         </div>
       </section>
 
-      <CtaPanel
-        eyebrow="Trade and contract enquiries"
-        title="Talk to us about regular routes or overflow support."
-        body="Tell us your usual lanes, van sizes and volumes, and we will come back with clear account rates."
-      />
+      <CtaPanel />
     </>
   );
 }

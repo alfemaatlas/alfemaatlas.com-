@@ -46,7 +46,7 @@ export default function GuidePrice({
           <div className="mt-6 grid gap-5">
             <div>
               <label htmlFor="gp-miles" className="field-label">
-                Approximate road distance (miles)
+                Road miles, collection to delivery
               </label>
               <div className="relative">
                 <input
@@ -79,7 +79,7 @@ export default function GuidePrice({
             />
 
             <div>
-              <span className="field-label">Extra drops on the same route</span>
+              <span className="field-label">Extra drops (after the first delivery)</span>
               <div className="flex flex-wrap items-center gap-2">
                 {[0, 1, 2, 3, 4].map((n) => (
                   <button
@@ -171,7 +171,7 @@ export default function GuidePrice({
               )
             )}
             <p className="mt-3.5 text-[12px] leading-relaxed text-white/55">
-              Minimum job charge {money(MIN_CHARGE)}. Road charges, waiting time or loading help are confirmed before booking.
+              A guide only, for a standard daytime job, excl. VAT (minimum {money(MIN_CHARGE)}). The confirmed price can change for the distance to your collection, waiting time, loading help, road charges and out-of-hours or urgent timing.
             </p>
           </div>
         </div>

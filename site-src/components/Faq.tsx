@@ -35,9 +35,8 @@ export default function Faq({ items = defaultFaqs }: { items?: { q: string; a: s
                 />
               </span>
             </button>
-            {isOpen && (
-              <p className="pb-6 pr-10 text-[15px] leading-relaxed text-muted">{item.a}</p>
-            )}
+            {/* Answers stay in the page (just hidden) so search engines and Ctrl+F can still find them. */}
+            <p hidden={!isOpen} className="pb-6 pr-10 text-[15px] leading-relaxed text-muted">{item.a}</p>
           </div>
         );
       })}

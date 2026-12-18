@@ -79,9 +79,9 @@ export function SectionHead({
 }
 
 export function CtaPanel({
-  eyebrow = "Ready to move",
-  title = "Need a dedicated van today or this week?",
-  body = "Send the collection and delivery postcodes and we will come back with a clear fixed price before you book.",
+  eyebrow = "Get in touch",
+  title = "Need something moved?",
+  body = "Tell us where it's going and when. We'll come back with a clear, fixed price.",
 }: {
   eyebrow?: string;
   title?: string;
@@ -100,7 +100,7 @@ export function CtaPanel({
           </div>
           <div className="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end">
             <Link href="/quote" className="btn btn-gold">
-              Get a firm quote
+              Get a quote
               <ArrowRight />
             </Link>
             <a href={company.phones[0].href} className="btn btn-ghost-dark">

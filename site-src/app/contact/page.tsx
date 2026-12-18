@@ -4,7 +4,7 @@ import { PageHero } from "@/components/Blocks";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = { alternates: { canonical: "/contact" },
-  title: "Contact",
+  title: "Contact us",
   description: "Call or message Alfema Atlas Ltd in Manchester for same-day courier and UK van delivery.",
 };
 
@@ -13,8 +13,8 @@ export default function ContactPage() {
     <>
       <PageHero
         eyebrow="Contact"
-        title="Speak directly to our Manchester team."
-        lead="Call us for urgent collections or send a message below and we will come back to you promptly."
+        title="Let’s talk."
+        lead="Questions, quotes or regular work: call us, or send a message and we will reply by email."
       />
 
       <section className="bg-paper py-20 sm:py-24">
@@ -40,8 +40,22 @@ export default function ContactPage() {
                   </a>
                 </p>
 
+                <p className="eyebrow text-gold-ink mt-7">Based in</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">Manchester</p>
+
+                <p className="eyebrow text-gold-ink mt-7">Coverage</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">England, Scotland and Wales</p>
+
                 <p className="eyebrow text-gold-ink mt-7">Registered office</p>
                 <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{company.office}</p>
+
+                <p className="eyebrow text-gold-ink mt-7">Company number</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-muted tabular-nums">{company.number} ({company.registeredIn})</p>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-white p-6 text-[14.5px] leading-relaxed text-muted">
+                For a price, the{" "}
+                <a href="/quote" className="link">quote page</a> is quickest: it gives an instant guide price and sends us all the details we need.
 
               </div>
             </div>

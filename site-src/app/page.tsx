@@ -30,16 +30,16 @@ export default function HomePage() {
         {/* Hero main copy */}
         <div className="wrap relative flex flex-1 items-center pt-[130px] pb-16 sm:pt-[152px] sm:pb-20">
           <div className="max-w-[620px]">
-            <p className="eyebrow text-gold-2">Manchester hub · Mainland UK delivery</p>
+            <p className="eyebrow text-gold-2">Manchester · UK-wide</p>
             <h1 className="display mt-4 text-[clamp(2.55rem,5.4vw,4.35rem)] font-extrabold text-white">
-              Dedicated UK vans. Delivered direct.
+              Same-day and dedicated van delivery across the UK.
             </h1>
             <p className="mt-5 max-w-[540px] text-[17px] leading-relaxed text-white/82 sm:text-[18px]">
-              Alfema Atlas Ltd collects from your door and drives straight to the destination in a dedicated van. No depot stops, no transfers, and a fixed price agreed before we book.
+              Alfema Atlas Ltd collects from your door and delivers direct in a dedicated van. Based in Manchester, delivering anywhere in England, Scotland and Wales.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link href="/quote" className="btn btn-gold">
-                Get a firm quote
+                Get a quote
                 <ArrowRight />
               </Link>
               <a href={company.phones[0].href} className="btn btn-ghost-dark">
@@ -73,12 +73,12 @@ export default function HomePage() {
         <div className="wrap">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-4 lg:pt-2">
-              <p className="eyebrow text-gold-ink">Transparent rates</p>
+              <p className="eyebrow text-gold-ink">Guide price</p>
               <h2 className="display mt-2.5 text-[clamp(1.85rem,3.2vw,2.55rem)] font-bold text-navy">
-                Check a guide price in seconds.
+                Get a guide price in seconds.
               </h2>
               <p className="mt-4 text-[15.5px] leading-relaxed text-muted">
-                Every job is priced on road miles and the size of van your load needs, rounded to the nearest £5. Send us the postcodes and we confirm the exact fixed price before anything is booked.
+                Enter the miles and van size for an instant guide price, then send us the details to confirm.
               </p>
               <div className="mt-6 border-t border-line pt-5 text-[14px] text-muted space-y-2">
                 <p>
@@ -100,9 +100,9 @@ export default function HomePage() {
       <section className="bg-mist py-20 sm:py-24 border-y border-line/70">
         <div className="wrap">
           <SectionHead
-            eyebrow="Courier services"
-            title="One dedicated van for every kind of job."
-            lead="From urgent same-day consignments to planned multi-drop routes and regular contract work across England, Scotland and Wales."
+            eyebrow="Services"
+            title="What we do."
+            lead="Based in Manchester, delivering anywhere in England, Scotland and Wales."
             action={
               <Link href="/services" className="btn btn-ghost-light">
                 Explore all services
@@ -158,9 +158,9 @@ export default function HomePage() {
         <div className="wrap">
           <SectionHead
             tone="dark"
-            eyebrow="Fleet line-up"
+            eyebrow="Our vans"
             title="Five van sizes, matched to your load."
-            lead="Choose a vehicle below to inspect load length, payload capacity, and guide rate per mile."
+            lead="From a small van for a few boxes to an LWB for loads up to about 4 metres long. Every van model is different, so tell us the size and weight of your load and we will confirm the right van."
           />
           <div className="mt-10">
             <VanLineup tone="dark" />
@@ -177,20 +177,20 @@ export default function HomePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/editorial-dispatch.jpg"
-                  alt="Neatly wrapped pallets and parcels staged at a clean UK loading bay beside a dark navy delivery van"
+                  alt="Wrapped pallets and parcels at a loading bay beside a navy van"
                   className="aspect-[4/3] w-full object-cover"
                 />
                 <div className="flex items-center justify-between px-5 py-3.5 text-[12.5px] text-muted">
-                  <span>Direct door-to-door dispatch</span>
-                  <span className="font-display font-semibold text-navy">Mainland GB</span>
+                  <span>Delivered direct</span>
+                  <span className="font-display font-semibold text-navy">England, Scotland and Wales</span>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <p className="eyebrow text-gold-ink">How a booking works</p>
+              <p className="eyebrow text-gold-ink">Booking</p>
               <h2 className="display mt-2.5 text-[clamp(1.85rem,3.3vw,2.65rem)] font-bold text-navy">
-                Simple from first message to signed delivery.
+                How it works.
               </h2>
               <ol className="mt-8 divide-y divide-line border-y border-line">
                 {steps.map((step, i) => (
@@ -230,15 +230,15 @@ export default function HomePage() {
                 <div>
                   <p className="eyebrow text-gold-ink">For business</p>
                   <h3 className="display mt-2 text-[clamp(1.5rem,2.4vw,2rem)] font-bold text-navy">
-                    Contract routes, overflow capacity and account terms.
+                    Reliable van capacity when you need it.
                   </h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                    Whether you need a daily van or occasional overflow support for your own fleet, we keep booking, communication and invoicing straightforward.
+                    Regular routes for your business, and extra vans for courier and logistics companies when their own fleet is full. Account terms can be agreed for regular customers.
                   </p>
                 </div>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link href="/business" className="btn btn-navy">
-                    Business accounts
+                    For business
                     <ArrowRight />
                   </Link>
                   <Link href="/contact?topic=regular" className="btn btn-ghost-light">
@@ -262,15 +262,15 @@ export default function HomePage() {
                 <div>
                   <p className="eyebrow text-gold-ink">Driver jobs</p>
                   <h3 className="display mt-2 text-[clamp(1.5rem,2.4vw,2rem)] font-bold text-navy">
-                    Drive with Alfema Atlas across the UK.
+                    Drive with Alfema Atlas.
                   </h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                    We work with reliable owner-drivers and self-employed courier drivers with clean vans, valid insurance and a professional approach at every collection and drop.
+                    We are growing our team of directly employed van drivers in Manchester, using company-provided vans. Register your interest and we will contact you when a role that suits you comes up.
                   </p>
                 </div>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link href="/careers" className="btn btn-navy">
-                    Apply as a driver
+                    Register your interest
                     <ArrowRight />
                   </Link>
                   <Link href="/contact" className="btn btn-ghost-light">
@@ -288,12 +288,12 @@ export default function HomePage() {
         <div className="wrap">
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="eyebrow text-gold-ink">Common questions</p>
+              <p className="eyebrow text-gold-ink">Questions</p>
               <h2 className="display mt-2.5 text-[clamp(1.85rem,3vw,2.4rem)] font-bold text-navy">
-                Straight answers before you book.
+                Common questions.
               </h2>
               <p className="mt-3.5 text-[15px] leading-relaxed text-muted">
-                Need something specific such as timed access, tail-lift requirements or multi-site collections? Call us directly on{" "}
+                Anything else? Call us on{" "}
                 <a href={company.phones[0].href} className="link tabular-nums">
                   {company.phones[0].label}
                 </a>

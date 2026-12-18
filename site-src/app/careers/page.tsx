@@ -4,15 +4,22 @@ import DriverForm from "@/components/DriverForm";
 import { Check } from "@/components/Icons";
 
 export const metadata: Metadata = { alternates: { canonical: "/careers" },
-  title: "Driver jobs",
-  description: "Drive with Alfema Atlas Ltd as a self-employed courier or owner-driver across the UK.",
+  title: "Van driver jobs in Manchester",
+  description: "Van driver jobs in Manchester with Alfema Atlas Ltd: employed roles with company-provided vans. Register your interest.",
 };
 
+const perks = [
+  { title: "Employed roles", body: "We are building a team of directly employed drivers rather than relying only on self-employed couriers." },
+  { title: "Company vans", body: "Our drivers use company-provided vans, so you don't need your own vehicle." },
+  { title: "Planned work", body: "Jobs are planned with live traffic and realistic timings, so you're not set up to fail." },
+];
+
 const requirements = [
-  "Full UK driving licence",
-  "Clean, well-maintained commercial van (Small, Midi, SWB, MWB or LWB)",
-  "Valid Hire and Reward and Goods in Transit insurance",
-  "Reliable timekeeping and clear communication on every job",
+  "A full UK driving licence (category B)",
+  "The right to work in the UK",
+  "Good knowledge of UK roads, and comfortable with long distances",
+  "A smartphone, and a careful, reliable approach",
+  "Van driving experience is welcome but not essential",
 ];
 
 export default function CareersPage() {
@@ -21,10 +28,22 @@ export default function CareersPage() {
       <PageHero
         eyebrow="Driver jobs"
         title="Drive with Alfema Atlas."
-        lead="We work with dependable owner-drivers and self-employed van drivers for same-day and planned UK deliveries."
+        lead="We are growing our team of van drivers in Manchester. Register your interest and we will contact you when a role that suits you comes up."
         image="/images/editorial-driver.jpg"
-        imageAlt="Professional British van driver standing beside a clean navy commercial delivery van"
+        imageAlt="Van driver beside a navy delivery van"
       />
+
+      <section className="bg-mist py-16 sm:py-20">
+        <div className="wrap grid gap-6 md:grid-cols-3">
+          {perks.map((p, i) => (
+            <div key={p.title} className="rounded-2xl border border-line bg-white p-6 sm:p-7">
+              <p className="font-display text-[13px] font-semibold text-gold-ink">{String(i + 1).padStart(2, "0")}</p>
+              <h2 className="display mt-2 text-[1.3rem] font-bold text-navy">{p.title}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">{p.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="bg-paper py-20 sm:py-24">
         <div className="wrap">
@@ -49,16 +68,19 @@ export default function CareersPage() {
                     </li>
                   ))}
                 </ul>
+                <p className="mt-5 text-[13.5px] leading-relaxed text-muted">
+                  This is a register of interest. We will contact you when a suitable role is available; it is not an offer of employment.
+                </p>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <p className="eyebrow text-gold-ink">Driver application</p>
+              <p className="eyebrow text-gold-ink">Driver jobs</p>
               <h2 className="display mt-2 text-[clamp(1.75rem,3vw,2.4rem)] font-bold text-navy">
-                Tell us about you and your van.
+                Register your interest.
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                Send your details below and our dispatch team will get back to you when suitable routes match your area and van size.
+                Send your details below and we will contact you when a role that suits you comes up.
               </p>
               <div className="mt-8 rounded-2xl border border-line bg-white p-6 sm:p-8">
                 <DriverForm />
