@@ -22,7 +22,7 @@ export default function Privacy() {
             <h2>Why we use it, and our lawful basis</h2>
             <ul>
               <li>To reply to enquiries, prepare quotes and carry out deliveries: to take steps at your request before a contract, and to perform the contract (UK GDPR Article 6(1)(b)).</li>
-              <li>To consider you for driver roles: to take steps at your request before a contract with you as a driver (Article 6(1)(b)), and our legitimate interest in recruiting (Article 6(1)(f)).</li>
+              <li>To consider you for driver roles: to take steps at your request before a contract of employment (Article 6(1)(b)), and our legitimate interest in recruiting (Article 6(1)(f)).</li>
               <li>To keep accounts and records the law requires: legal obligation (Article 6(1)(c)).</li>
               <li>To protect our website and systems from spam and misuse: legitimate interests (Article 6(1)(f)).</li>
             </ul>
